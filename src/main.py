@@ -20,7 +20,6 @@ from src.database import async_session
 from src.limiter import limiter
 from src.mcp_server.auth import APIKeyMiddleware
 from src.mcp_server.server import mcp
-from src.oauth.routes import router as oauth_router
 from src.services.indexer import run_indexer_loop
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -146,8 +145,11 @@ async def add_security_headers(request: Request, call_next):
     return response
 
 
-# OAuth routes (public endpoints)
-app.include_router(oauth_router)
+# OAuth router intentionally NOT mounted in this deployment. Auth is handled
+# by a static Bearer token injected by an upstream reverse proxy
+# (mcp-auth -> Caddy). The bundled OAuth 2.1 flow is unused and would expose
+# /register, /token, /revoke and /.well-known/* without app-layer auth.
+# Restore by reverting this commit (the routes still live in src/oauth/routes.py).
 
 # API routes (protected by Traefik OAuth)
 app.include_router(api_router)
